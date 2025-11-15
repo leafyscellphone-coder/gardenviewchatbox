@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gardenview Crew Chat</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Fredoka One', cursive;
+        background: url('321ff341-9741-4689-9015-30ab8a360e64.png') no-repeat center center fixed;
+        background-size: cover;
+    }
+    header {
+        text-align: center;
+        font-size: 2em;
+        font-weight: bold;
+        padding: 20px;
+        background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    #chat {
+        max-width: 600px;
+        margin: 20px auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .message {
+        padding: 10px 15px;
+        border-radius: 20px;
+        color: white;
+        font-size: 1em;
+        font-weight: bold;
+        text-shadow: 2px 2px 0 black;
+        display: inline-block;
+        max-width: 80%;
+        word-wrap: break-word;
+        background: gray;
+    }
+    #inputBox {
+        max-width: 600px;
+        margin: 0 auto 20px;
+        display: flex;
+        gap: 10px;
+    }
+    #inputBox input {
+        flex: 1;
+        padding: 10px;
+        border-radius: 10px;
+        border: 2px solid #333;
+        font-size: 1em;
+    }
+    #inputBox button {
+        padding: 10px 20px;
+        border-radius: 10px;
+        border: none;
+        background-color: #333;
+        color: white;
+        font-size: 1em;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+
+<header>gardenview crew but YOU can chat with a toon name !</header>
+
+<div id="chat"></div>
+
+<div id="inputBox">
+    <input type="text" id="messageInput" placeholder="Type your message...">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+    // Firebase config
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+        databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Name list
+    const names = [
+        "Blot","Boxten","Brightney","Brusha","Connie","Cosmo","Finn","Flutter","Gigi",
+        "Glisten","Goob","Looey","Poppy","Razzle & Dazzle","Rodger","Scraps","Shrimpo",
+        "Teagan","Tisha","Toodles","Yatta","Astro","Bassie","Bobette","Gourdy","Pebble",
+        "Shelly","Sprout","Vee","Cocoa","Eggson","Flyte","Eclipse","Ribecca","Soulvester",
+        "Bobette","Coal","Ginger","Rudie","Dandy","Dyle"
+    ];
+
+    // Color gradients for names
+    const colors = {
+        rainbow: "linear-gradient(to bottom, red, orange, yellow, green, blue, indigo, violet)",
+        pastelPan: "linear-gradient(to bottom, #fbb0c4, #f5a4f0, #9bb1f5)",
+        redGreen: "linear-gradient(to bottom, red, green)",
+        red: "linear-gradient(to bottom, darkred, red)",
+        pastelVee: "linear-gradient(to bottom, #a8f0c6, #70e6a6)",
+        pastelAstro: "linear-gradient(to bottom, #a0cfff, #6fa8f9)",
+        pastelShelly: "linear-gradient(to bottom, #ffd2b0, #ffbc91)",
+        pastelSprout: "linear-gradient(to bottom, #ff9f9f, #ff7878)",
+        pastelPebble: "linear-gradient(to bottom, #d3d3d3, #b8b8b8)"
+    };
+
+    function getColor(name) {
+        if(["Astro","Pebble","Shelly","Sprout","Vee"].includes(name)){
+            if(name==="Vee") return colors.pastelVee;
+            if(name==="Astro") return colors.pastelAstro;
+            if(name==="Shelly") return colors.pastelShelly;
+            if(name==="Sprout") return colors.pastelSprout;
+            if(name==="Pebble") return colors.pastelPebble;
+        }
+        if(["Bassie","Cocoa","Eggson","Flyte"].includes(name)) return colors.pastelPan;
+        if(["Bobette","Coal","Ginger","Rudie"].includes(name)) return colors.redGreen;
+        if(["Dandy","Dyle"].includes(name)) return colors.red;
+        return colors.rainbow;
+    }
+
+    // Generate random name
+    function randomName() {
+        return names[Math.floor(Math.random() * names.length)];
+    }
+
+    const userName = randomName();
+
+    // Listen to database
+    db.ref('messages').on('child_added', snapshot => {
+        const data = snapshot.val();
+        addMessage(data.name, data.message);
+    });
+
+    function addMessage(name, message) {
+        const chat = document.getElementById("chat");
+        const div = document.createElement("div");
+        div.className = "message";
+        div.innerText = name + ": " + message;
+        div.style.background = getColor(name);
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function sendMessage() {
+        const input = document.getElementById("messageInput");
+        const text = input.value.trim();
+        if(text !== "") {
+            db.ref('messages').push({
+                name: userName,
+                message: text
+            });
+            input.value = "";
+        }
+    }
+
+    // Send message on Enter key
+    document.getElementById("messageInput").addEventListener("keypress", function(e){
+        if(e.key === "Enter") sendMessage();
+    });
+</script>
+
+</body>
+</html>
